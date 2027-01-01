@@ -24,14 +24,18 @@ import { CalendarView } from './components/CalendarView';
 import { RemindersView } from './components/RemindersView';
 import { ProfileView } from './components/ProfileView';
 import { QuickAddModal, type QuickAddTab } from './components/QuickAddModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { AuthThemeProvider, useAuthTheme } from './context/AuthThemeContext';
 import { useCadenceData } from './hooks/useCadenceData';
+import { safeHttpsUrl } from './lib/firebase';
 import {
   createMeal,
   createNotificationItem,
   createReminder,
   createTask,
   createWorkout,
+  deleteAllUserRoutineData,
   markNotificationRead,
   markReminderTriggered,
   removeMeal,
@@ -349,8 +353,9 @@ function CadenceWorkspace() {
         })}
       </nav>
 
-      {/* Bottom user profile */}
-      <div className="p-3 border-t border-white/[0.08] shrink-0">
+      {/* Bottom user profile & install */}
+      <div className="p-3 border-t border-white/[0.08] shrink-0 space-y-2.5">
+        <PWAInstallButton />
         <div className="flex items-center gap-2 px-1 py-1">
           <button
             type="button"
@@ -360,9 +365,9 @@ function CadenceWorkspace() {
             }}
             className="flex items-center gap-3 flex-1 min-w-0 text-left px-2 py-1.5 rounded-xl hover:bg-white/[0.05] transition-colors cursor-pointer"
           >
-            {user.photoURL ? (
+            {safeHttpsUrl(user.photoURL) ? (
               <img
-                src={user.photoURL}
+                src={safeHttpsUrl(user.photoURL)}
                 alt={user.displayName || 'User avatar'}
                 referrerPolicy="no-referrer"
                 className="w-8 h-8 rounded-full object-cover shrink-0 border border-white/15 grayscale-[30%]"
@@ -417,13 +422,13 @@ function CadenceWorkspace() {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 px-5 lg:px-10 bg-[#050505]/92 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 min-h-16 pt-[env(safe-area-inset-top)] px-5 lg:px-10 bg-[#050505]/92 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-1.5 text-white cursor-pointer shrink-0"
+              className="lg:hidden p-2 -ml-2 text-white cursor-pointer shrink-0"
             >
               <Menu className="w-5 h-5" strokeWidth={1.6} />
             </button>
@@ -437,7 +442,10 @@ function CadenceWorkspace() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:block">
+              <PWAInstallButton compact />
+            </div>
             <div className="relative">
               <button
                 type="button"
@@ -689,14 +697,22 @@ function CadenceWorkspace() {
             <ProfileView
               displayName={profile?.displayName || user.displayName || 'Member'}
               email={user.email || ''}
-              photoURL={user.photoURL || undefined}
+              photoURL={safeHttpsUrl(user.photoURL)}
               profile={profile}
               tasks={tasks}
               workouts={workouts}
               meals={meals}
               checkInsByDate={checkInsByDate}
+              dailyNotesByDate={dailyNotesByDate}
+              reminders={reminders}
+              notifications={notifications}
               liveStreak={liveStreak}
               onBackToDashboard={() => setActiveNav('dashboard')}
+              onDeleteAllData={async () => {
+                if (!uid) return;
+                const count = await deleteAllUserRoutineData(uid);
+                showToast(`Erased ${count} record${count === 1 ? '' : 's'}.`, 'info');
+              }}
             />
           )}
         </main>
@@ -729,8 +745,10 @@ function CadenceWorkspace() {
         }}
       />
 
+      <OfflineIndicator />
+
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 max-w-sm px-4 py-3 border border-white/[0.12] bg-[#1D1D1D] text-xs font-medium text-white rounded-2xl flex items-center gap-2.5 shadow-2xl">
+        <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 sm:right-6 z-50 max-w-sm px-4 py-3 border border-white/[0.12] bg-[#1D1D1D] text-xs font-medium text-white rounded-2xl flex items-center gap-2.5 shadow-2xl">
           <Check
             className={`w-3.5 h-3.5 shrink-0 ${toast.tone === 'success' ? 'text-white' : 'text-[#A0A0A0]'}`}
             strokeWidth={2}

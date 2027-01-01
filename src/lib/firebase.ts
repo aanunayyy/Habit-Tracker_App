@@ -21,18 +21,15 @@ export enum OperationType {
 export interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
+  collectionScope: string | null;
+  authenticated: boolean;
+  emailVerified: boolean;
+}
+
+function redactPath(path: string | null): string | null {
+  if (!path) return null;
+  // Never expose raw user UIDs in logs or thrown messages
+  return path.replace(/^users\/[^/]+/, 'users/[redacted]');
 }
 
 export function handleFirestoreError(
@@ -40,24 +37,22 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  const rawMessage = error instanceof Error ? error.message : 'Request failed';
+  const safeMessage = rawMessage
+    .replace(/[\w.+-]+@[\w.-]+\.\w+/g, '[email-redacted]')
+    .slice(0, 240);
+
   const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
+    error: safeMessage,
     operationType,
-    path,
+    collectionScope: redactPath(path),
+    authenticated: Boolean(auth.currentUser),
+    emailVerified: Boolean(auth.currentUser?.emailVerified),
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+
+  if (import.meta.env.DEV) {
+    console.error('Firestore Error:', errInfo.operationType, errInfo.collectionScope, errInfo.error);
+  }
   throw new Error(JSON.stringify(errInfo));
 }
 
@@ -66,12 +61,26 @@ export function isQuotaError(error: unknown): boolean {
   return msg.toLowerCase().includes('quota exceeded');
 }
 
+export function safeHttpsUrl(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function testConnection(): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    if (
+      import.meta.env.DEV &&
+      error instanceof Error &&
+      error.message.includes('the client is offline')
+    ) {
+      console.error('Firestore client is offline; verify configuration.');
     }
   }
 }

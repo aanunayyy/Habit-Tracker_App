@@ -2,15 +2,19 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import {
   db,
   handleFirestoreError,
   OperationType,
+  safeHttpsUrl,
 } from './firebase';
 import {
   VALIDATION_LIMITS,
@@ -54,6 +58,16 @@ function safeRequiredTime(t: string): string {
   return isValidTimeFormat(t) ? t : '08:00';
 }
 
+function isValidDateKey(value: string): boolean {
+  return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value);
+}
+
+function assertValidDocId(id: string): void {
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) {
+    throw new Error('Invalid record identifier.');
+  }
+}
+
 export async function ensureUserProfile(
   uid: string,
   displayName: string,
@@ -61,11 +75,13 @@ export async function ensureUserProfile(
   photoURL: string,
   initialTheme: ThemeMode
 ): Promise<void> {
+  assertValidDocId(uid);
   const path = `users/${uid}`;
   try {
+    const safePhoto = safeHttpsUrl(photoURL);
     const payload: Record<string, unknown> = {
       ownerId: uid,
-      displayName: clampStr(displayName || 'Cadence Member', 80),
+      displayName: clampStr(displayName || 'Quiet Year Member', 80),
       email: clampStr(email || '', 160),
       theme: initialTheme === 'dark' ? 'dark' : 'light',
       calorieGoal: 2200,
@@ -79,8 +95,8 @@ export async function ensureUserProfile(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
-    if (photoURL && photoURL.length <= 500) {
-      payload.photoURL = photoURL;
+    if (safePhoto && safePhoto.length <= 500) {
+      payload.photoURL = safePhoto;
     }
     await setDoc(doc(db, 'users', uid), payload);
   } catch (error) {
@@ -945,4 +961,54 @@ export async function saveDailyNote(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Safe Owner-Only Routine Data Erasure (batched <= 400 ops)
+// ---------------------------------------------------------------------------
+const USER_SUBCOLLECTIONS = [
+  'tasks',
+  'workouts',
+  'meals',
+  'dailyCheckIns',
+  'dailyNotes',
+  'reminders',
+  'notifications',
+] as const;
+
+export async function deleteAllUserRoutineData(uid: string): Promise<number> {
+  assertValidDocId(uid);
+  let totalDeleted = 0;
+
+  try {
+    for (const sub of USER_SUBCOLLECTIONS) {
+      const snap = await getDocs(
+        query(collection(db, 'users', uid, sub), where('ownerId', '==', uid))
+      );
+      if (snap.empty) continue;
+
+      const refs = snap.docs.map((d) => d.ref);
+      for (let i = 0; i < refs.length; i += 400) {
+        const chunk = refs.slice(i, i + 400);
+        const batch = writeBatch(db);
+        chunk.forEach((r) => batch.delete(r));
+        await batch.commit();
+        totalDeleted += chunk.length;
+      }
+    }
+
+    // Reset profile streak counters to match erased history
+    await updateDoc(doc(db, 'users', uid), {
+      currentStreak: 0,
+      longestStreak: 0,
+      totalCheckIns: 0,
+      lastCheckInDate: '',
+      updatedAt: serverTimestamp(),
+    });
+
+    return totalDeleted;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${uid}`);
+  }
+}
+
+export { isValidDateKey };
 export type { HabitTask, NotificationItem };

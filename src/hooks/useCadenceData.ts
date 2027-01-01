@@ -245,9 +245,9 @@ export function useCadenceData(uid: string | undefined, authReady: boolean) {
 
         if (targetTime && currentHHmm >= targetTime) {
           // Trigger reminder alert once per day
-          markReminderTriggered(uid, reminder.id, todayKey, '').catch((err) =>
-            console.error('Could not mark reminder triggered:', err)
-          );
+          markReminderTriggered(uid, reminder.id, todayKey, '').catch((err) => {
+            if (import.meta.env.DEV) console.error('Could not mark reminder triggered:', err);
+          });
           createNotificationItem(uid, {
             reminderId: reminder.id,
             title: reminder.title,
@@ -255,9 +255,9 @@ export function useCadenceData(uid: string | undefined, authReady: boolean) {
             section: reminder.section,
             date: todayKey,
             time: currentHHmm,
-          }).catch((err) =>
-            console.error('Could not create notification:', err)
-          );
+          }).catch((err) => {
+            if (import.meta.env.DEV) console.error('Could not create notification:', err);
+          });
 
           if (
             typeof window !== 'undefined' &&

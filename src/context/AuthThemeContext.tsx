@@ -90,8 +90,7 @@ export function AuthThemeProvider({ children }: { children: ReactNode }) {
               readInitialTheme()
             );
           }
-        } catch (err) {
-          console.error('Failed to ensure profile:', err);
+        } catch {
           setAuthError('Could not initialize your workspace profile.');
         }
       } else {
@@ -140,8 +139,8 @@ export function AuthThemeProvider({ children }: { children: ReactNode }) {
     try {
       await signOut(auth);
       setProfile(null);
-    } catch (err) {
-      console.error('Sign out error:', err);
+    } catch {
+      setAuthError('Could not complete sign out. Please try again.');
     }
   }, []);
 

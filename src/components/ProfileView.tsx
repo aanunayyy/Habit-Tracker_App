@@ -1,12 +1,16 @@
 import { useMemo, useState } from 'react';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Download, Shield, Trash2 } from 'lucide-react';
+import { safeHttpsUrl } from '../lib/firebase';
 import {
   MUSCLE_LABELS,
   STATUS_TIERS,
   type DailyCheckIn,
+  type DailyNote,
   type HabitTask,
   type MealLog,
+  type NotificationItem,
+  type Reminder,
   type UserProfile,
   type WorkoutLog,
 } from '../types/cadence';
@@ -29,8 +33,12 @@ interface ProfileViewProps {
   workouts: WorkoutLog[];
   meals: MealLog[];
   checkInsByDate: Record<string, DailyCheckIn>;
+  dailyNotesByDate: Record<string, DailyNote>;
+  reminders: Reminder[];
+  notifications: NotificationItem[];
   liveStreak: number;
   onBackToDashboard: () => void;
+  onDeleteAllData: () => Promise<void>;
 }
 
 type RangeKey = '12w' | '26w' | '52w';
@@ -52,12 +60,64 @@ export function ProfileView({
   workouts,
   meals,
   checkInsByDate,
+  dailyNotesByDate,
+  reminders,
+  notifications,
   liveStreak,
   onBackToDashboard,
+  onDeleteAllData,
 }: ProfileViewProps) {
   const todayKey = getTodayKey();
   const [range, setRange] = useState<RangeKey>('26w');
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const safePhoto = safeHttpsUrl(photoURL);
+
+  const handleExportJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: 'The Quiet Year',
+      targets: {
+        calorieGoal: profile?.calorieGoal ?? 2200,
+        proteinGoalG: profile?.proteinGoalG ?? 150,
+        waterGoalMl: profile?.waterGoalMl ?? 2500,
+      },
+      summary: {
+        currentStreak: liveStreak,
+        longestStreak: Math.max(profile?.longestStreak ?? 0, liveStreak),
+      },
+      tasks,
+      workouts,
+      meals,
+      dailyCheckIns: Object.values(checkInsByDate),
+      dailyNotes: Object.values(dailyNotesByDate),
+      reminders,
+      notifications,
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `the-quiet-year-export-${todayKey}.json`;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleConfirmDelete = async () => {
+    setDeleting(true);
+    try {
+      await onDeleteAllData();
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const tierInfo = useMemo(() => getNextStatusTier(liveStreak), [liveStreak]);
   const longestStreak = Math.max(profile?.longestStreak ?? 0, liveStreak);
@@ -167,9 +227,9 @@ export function ProfileView({
       {/* Member Card */}
       <section className="mn-card rounded-[26px] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 flex items-center gap-5 min-w-0">
-          {photoURL ? (
+          {safePhoto ? (
             <img
-              src={photoURL}
+              src={safePhoto}
               alt={displayName}
               referrerPolicy="no-referrer"
               className="w-16 h-16 rounded-full object-cover shrink-0 border border-white/10 grayscale"
@@ -470,6 +530,80 @@ export function ProfileView({
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+      </section>
+
+      {/* Data & Privacy Controls */}
+      <section className="mn-card rounded-[26px] p-6 sm:p-7 space-y-5">
+        <div className="flex items-start gap-3.5">
+          <div className="w-9 h-9 rounded-xl bg-[#1D1D1D] border border-white/[0.08] flex items-center justify-center shrink-0">
+            <Shield className="w-4 h-4 text-white" strokeWidth={1.6} />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold tracking-tight text-white">
+              Data &amp; privacy
+            </h3>
+            <p className="text-xs text-[#A0A0A0] mt-1 leading-relaxed">
+              Your records are private to your verified Google account and are never cached in
+              browser service worker storage or shared with third-party trackers.
+            </p>
+          </div>
+        </div>
+
+        <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-white">Export personal backup</p>
+            <p className="text-xs text-[#6F6F6F] mt-0.5">
+              Download your tasks, gym logs, meals, check-ins, notes, and reminders as a local JSON file.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="mn-btn-secondary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" strokeWidth={1.7} />
+            Export JSON
+          </button>
+        </div>
+
+        <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-white">Erase routine data</p>
+            <p className="text-xs text-[#6F6F6F] mt-0.5">
+              Permanently deletes your stored tasks, workouts, meals, check-ins, notes, and reminders.
+            </p>
+          </div>
+
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="mn-btn-secondary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-[#A0A0A0] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.7} />
+              Erase data
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(false)}
+                className="mn-btn-secondary px-3.5 py-2 text-xs font-medium cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void handleConfirmDelete()}
+                className="mn-btn-primary px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                {deleting ? 'Erasing…' : 'Confirm erase'}
+              </button>
+            </div>
           )}
         </div>
       </section>

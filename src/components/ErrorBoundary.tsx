@@ -21,7 +21,9 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Uncaught application error:', error, errorInfo);
+    if (import.meta.env.DEV) {
+      console.error('Application error boundary caught:', error.name, errorInfo.componentStack);
+    }
   }
 
   private handleReload = () => {
@@ -30,39 +32,41 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
-      let friendly = 'Something unexpected occurred while rendering your workspace.';
+      let friendly = 'Something unexpected occurred while loading your workspace. Please try reloading.';
       try {
         const parsed = JSON.parse(this.state.errorMessage);
         if (parsed && typeof parsed.error === 'string') {
-          if (parsed.error.toLowerCase().includes('quota exceeded')) {
+          const lower = parsed.error.toLowerCase();
+          if (lower.includes('quota exceeded')) {
             friendly = 'Daily database quota has been reached. Quota resets at midnight Pacific.';
-          } else if (parsed.error.toLowerCase().includes('insufficient permissions')) {
+          } else if (lower.includes('insufficient permissions')) {
             friendly = 'Your session does not have permission to access this record. Try signing out and back in.';
-          } else {
-            friendly = parsed.error;
+          } else if (lower.includes('offline') || lower.includes('network')) {
+            friendly = 'You appear to be offline. Reconnect to the internet and reload to sync your records.';
           }
         }
       } catch {
-        // Non-JSON error message
+        // Non-JSON error message — keep safe generic message
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0B0F17] p-6">
-          <div className="max-w-md w-full bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center">
-            <div className="w-11 h-11 rounded-lg bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-5 h-5" />
+        <div className="min-h-screen flex items-center justify-center bg-[#050505] text-white p-6">
+          <div className="max-w-md w-full mn-card rounded-[26px] p-8 text-center">
+            <div className="w-11 h-11 rounded-2xl bg-[#1D1D1D] border border-white/10 text-white flex items-center justify-center mx-auto mb-5">
+              <AlertTriangle className="w-5 h-5" strokeWidth={1.6} />
             </div>
-            <h1 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
-              Unable to load Cadence
+            <h1 className="text-xl font-semibold tracking-tight text-white mb-2">
+              Unable to load The Quiet Year
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+            <p className="text-sm text-[#A0A0A0] mb-6 leading-relaxed">
               {friendly}
             </p>
             <button
+              type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white transition-colors whitespace-nowrap"
+              className="mn-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.8} />
               Reload workspace
             </button>
           </div>
