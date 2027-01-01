@@ -1,0 +1,6 @@
+{
+  "name": "Cadence",
+  "description": "Personal habit tracker and daily routine workspace with streak tiers, gym activities, meal handling, weekly calendar progress, and smart reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

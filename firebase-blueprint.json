@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, daily nutrition/hydration targets, and streak summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "photoURL": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "calorieGoal": { "type": "integer" },
+        "proteinGoalG": { "type": "integer" },
+        "waterGoalMl": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "totalCheckIns": { "type": "integer" },
+        "lastCheckInDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "starterSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "theme",
+        "calorieGoal",
+        "proteinGoalG",
+        "waterGoalMl",
+        "currentStreak",
+        "longestStreak",
+        "totalCheckIns",
+        "lastCheckInDate",
+        "starterSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitTask": {
+      "title": "HabitTask",
+      "description": "A daily recurring task or personal habit tracked for consistency.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "category": { "type": "string", "enum": ["work", "health", "personal", "learning"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "scheduledTime": { "type": "string", "minLength": 0, "maxLength": 5 },
+        "archived": { "type": "boolean" },
+        "streak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastCompletedDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "notes",
+        "category",
+        "priority",
+        "scheduledTime",
+        "archived",
+        "streak",
+        "longestStreak",
+        "lastCompletedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "A gym activity or exercise entry for a specific calendar date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "muscleGroup": { "type": "string", "enum": ["push", "pull", "legs", "cardio", "mobility", "full"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "durationMinutes": { "type": "integer" },
+        "sets": { "type": "integer" },
+        "reps": { "type": "integer" },
+        "weightKg": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "muscleGroup",
+        "date",
+        "durationMinutes",
+        "sets",
+        "reps",
+        "weightKg",
+        "completed",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MealLog": {
+      "title": "MealLog",
+      "description": "A planned or logged meal entry with macro targets for a specific calendar date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mealType": { "type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "calories": { "type": "integer" },
+        "proteinG": { "type": "integer" },
+        "carbsG": { "type": "integer" },
+        "fatG": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "mealType",
+        "date",
+        "calories",
+        "proteinG",
+        "carbsG",
+        "fatG",
+        "completed",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyCheckIn": {
+      "title": "DailyCheckIn",
+      "description": "Daily progress snapshot storing check-in state, consistency tier, hydration, and completed task IDs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "checkedIn": { "type": "boolean" },
+        "energy": { "type": "integer" },
+        "waterMl": { "type": "integer" },
+        "completedTaskIds": { "type": "array" },
+        "note": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "statusTier": { "type": "string", "enum": ["starter", "steady", "committed", "unstoppable", "legend"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "checkedIn",
+        "energy",
+        "waterMl",
+        "completedTaskIds",
+        "note",
+        "statusTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Scheduled recurring notification reminder tied to a section of the routine.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "section": { "type": "string", "enum": ["tasks", "gym", "meals", "checkin"] },
+        "time": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+        "days": { "type": "array" },
+        "enabled": { "type": "boolean" },
+        "lastTriggeredDate": { "type": "string", "minLength": 0, "maxLength": 10 },
+        "snoozedUntil": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "section",
+        "time",
+        "days",
+        "enabled",
+        "lastTriggeredDate",
+        "snoozedUntil",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Delivered in-app reminder alert with read state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reminderId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "section": { "type": "string", "enum": ["tasks", "gym", "meals", "checkin"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "time": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "reminderId",
+        "title",
+        "body",
+        "section",
+        "date",
+        "time",
+        "read",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyNote": {
+      "title": "DailyNote",
+      "description": "Four main focus tasks pinned on the dashboard 3D note widget for a specific calendar date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "task1": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "task2": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "task3": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "task4": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "done1": { "type": "boolean" },
+        "done2": { "type": "boolean" },
+        "done3": { "type": "boolean" },
+        "done4": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "task1",
+        "task2",
+        "task3",
+        "task4",
+        "done1",
+        "done2",
+        "done3",
+        "done4",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile and routine targets document owned by userId."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/HabitTask" },
+      "description": "Daily recurring tasks and habits owned by userId."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "Gym activity logs scoped by date and owned by userId."
+    },
+    "/users/{userId}/meals/{mealId}": {
+      "schema": { "$ref": "#/entities/MealLog" },
+      "description": "Meal plan and nutrition logs scoped by date and owned by userId."
+    },
+    "/users/{userId}/dailyCheckIns/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyCheckIn" },
+      "description": "Daily check-in, hydration, energy, and completed task IDs keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "Scheduled notification reminders owned by userId."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Delivered reminder notifications owned by userId."
+    },
+    "/users/{userId}/dailyNotes/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyNote" },
+      "description": "Four main focus tasks pinned on the dashboard 3D note widget keyed by YYYY-MM-DD."
+    }
+  }
+}
